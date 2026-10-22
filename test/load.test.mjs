@@ -361,7 +361,7 @@ test('the switch opts out of the global superellipse, like every shell switch', 
   assert.ok(optedOut.includes('dshwst-thumb'), 'the thumb must declare corner-shape: round');
 });
 
-test('the switch geometry matches the shipped primitive exactly', () => {
+test('the switch geometry matches the shell switch exactly', () => {
   const css = loadClient().styleTags[0].textContent;
   const rule = (selector) => {
     const found = css.split(`${selector}{`)[1];
@@ -370,13 +370,33 @@ test('the switch geometry matches the shipped primitive exactly', () => {
   const track = rule('.dshwst-switch');
   assert.ok(track.includes('width:36px'), 'the track must be 36px wide');
   assert.ok(track.includes('height:20px'), 'the track must be 20px tall');
-  assert.ok(track.includes('border-radius:10px'), 'the track radius must be half its height');
+  // 0.2.1 changed this from 10px. Both are a pill on a 20px box, but the copy
+  // stays verbatim so a future restyle is caught by comparison, not by eye.
+  assert.ok(track.includes('border-radius:999px'), 'the track radius must match the shipped 999px');
   assert.ok(track.includes('padding:2px'), 'the track must pad 2px');
   const thumb = rule('.dshwst-thumb');
   assert.ok(thumb.includes('width:16px') && thumb.includes('height:16px'), 'the thumb must be 16px');
   assert.ok(thumb.includes('border-radius:50%'), 'the thumb must be a circle');
-  assert.ok(css.includes('transform:translateX(16px)'), 'the checked thumb travel must match');
+  assert.ok(css.includes('transform:translate(16px)'), 'the checked thumb travel must match');
   assert.ok(!track.includes('transition:background'), 'the shipped track has no background transition');
+});
+
+test('the OFF thumb colour is present — the rule this plugin was missing', () => {
+  // Regression: 0.2.1 gave the thumb an explicit OFF background. A copy without
+  // it keeps the ON thumb colour while the switch sits off, so the control looks
+  // half-on in exactly the state a user looks at most. Nothing else failed.
+  const css = loadClient().styleTags[0].textContent;
+  const off = /\.dshwst-switch\[aria-checked=false\] \.dshwst-thumb\{([^}]*)\}/u.exec(css);
+  assert.ok(off !== null, 'the off-state thumb rule must exist');
+  assert.ok(off[1].includes('background:var(--dsw-alias-switch-thumb)'), 'and use the shipped thumb token');
+});
+
+test('the focus ring uses the shell tokens, not a hardcoded outline', () => {
+  const css = loadClient().styleTags[0].textContent;
+  const focus = /\.dshwst-switch:focus-visible\{([^}]*)\}/u.exec(css);
+  assert.ok(focus !== null, 'the focus-visible rule must exist');
+  assert.ok(focus[1].includes('var(--dsw-focus-ring-width)'), 'the ring width must be the shell token');
+  assert.ok(focus[1].includes('var(--dsw-focus-ring-color'), 'the ring colour must be the shell token');
 });
 
 test('the wrapper mirrors the shipped cardEnd box', () => {

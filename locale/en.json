@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Web Search Toggle",
+    "description": "Adds a switch to the official Web search card that turns the web_search tool on or off for every agent, live, and shows the position that is actually stored."
+  }
+}

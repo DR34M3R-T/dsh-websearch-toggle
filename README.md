@@ -41,8 +41,10 @@ switch to that card after render, and removes it when the plugin unloads.
 
 ## Requirements
 
-**DSH 0.1.7 or newer.** 0.1.7 replaced how a plugin exposes settings, and this
-plugin moved with it. Three facts decide whether the switch works at all:
+**DSH 0.2.1 or newer.** The settings model below arrived in 0.1.7 and is unchanged
+in 0.2.1; the switch's styling was re-copied for 0.2.1, which restyled the control
+(see "Matching the shell's switch"). Three facts decide whether the switch works
+at all:
 
 1. **A plugin's settings page IS its `Config` schema.** The plugin exports
    `Config = z.object({...})`; the settings system projects it into a form
@@ -90,6 +92,7 @@ booted clean and the bundle still served HTTP 200 while the switch was dead:
 
 ```bash
 node test/dependency-floor.mjs   # the schemastery floor really has .volatile()
+node test/locale-resources.mjs   # the localizable title/description reach the platform
 node test/service-contract.mjs   # every injected service really is registered
 node test/wiring.test.mjs        # the namespace, the volatile field, the effects
 node test/style-parity.mjs       # the switch styles match the shipped primitive
@@ -121,6 +124,46 @@ The checks under `test/` locate the installed `@deepseek-ai` packages themselves
 Node manager. `test/serve-verify.ps1` is the one Windows-flavoured helper — it is
 a local verification harness and needs PowerShell 7, which also runs on macOS and
 Linux. No test ships in the package, so none of this affects an install.
+
+## Display metadata
+
+Plugin Manager and Settings read a plugin's title and description **without
+activating it**, from `<id>/locale/*.json`, and pick the file matching the
+active locale. This plugin ships two:
+
+```json
+{ "meta": { "title": "网页搜索开关", "description": "在官方「网页搜索」卡片上添加一个开关…" } }
+```
+
+The contract is strict, and `test/locale-resources.mjs` checks each part of it:
+`locale/en.json` is the **base** — without it the platform reads no locale file at
+all; every `*.json` beside it is a locale whose filename must be a language id;
+`meta.title` and `meta.description` must be non-empty strings *when present*, since
+a blank one throws instead of falling back; the files are resolved through the
+package `exports` map, so `./locale/*.json` must be exported; and `files` must list
+them or a packed install ships without them. Switch DSH's language and both the
+title and the description follow it.
+
+There is no icon: `plugin_manager`/Settings fall back to the panel's generic
+artwork. That is a deliberate omission for now, not an oversight — the user's other
+installed plugins ship no icon either, so an icon here would be the odd one out.
+`./icon` (SVG/PNG/JPEG/WebP, ≤256 KiB) is the extension point if one is wanted.
+
+## Matching the shell's switch
+
+The switch is a hand-rolled DOM control, because the Plugins page offers no slot
+inside an existing card. That makes matching the shell's own switch a maintenance
+chore, and it has gone stale twice — once when a copy missed
+`corner-shape: round`, and again in 0.2.1, which changed the track radius to
+`999px`, moved the focus ring onto the `--dsw-focus-ring-*` tokens, and added an
+**OFF colour for the thumb** this plugin was missing entirely.
+
+`test/style-parity.mjs` is the guard, and it does not hardcode a path: up to 0.1.7
+the reference was `@deepseek-ai/dsh-client-ui-primitives/lib/Switch.module.css`, and
+in 0.2.1 that package is gone with the rules compiled into the web frontend's CSS
+under hashed class names. So the check scans every bundled stylesheet for the
+switch rule, rewrites the hashed selectors onto this plugin's prefixed ones, and
+requires every shipped declaration to be present verbatim.
 
 ## Install
 

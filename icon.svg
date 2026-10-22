@@ -1,0 +1,21 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- A magnifier whose lens holds the switch this plugin adds: web search, on/off.
+       Same 36x36 canvas, line-art weight and blue/teal gradient palette as the
+       shipped plugin icons (terminal, session search, voice input). The knob sits
+       at the left, i.e. the OFF position, which is what the plugin looks like when
+       it has withheld the tool. -->
+  <circle cx="15" cy="15" r="10" stroke="url(#wst-lens)" stroke-width="2.6" />
+  <path d="M22.4 22.4L28.6 28.6" stroke="#658EFF" stroke-width="3.5" stroke-linecap="round" />
+  <rect x="9.4" y="12.5" width="11.2" height="5" rx="2.5" fill="url(#wst-track)" />
+  <circle cx="11.9" cy="15" r="1.8" fill="#FFFFFF" />
+  <defs>
+    <linearGradient id="wst-lens" x1="6" y1="6" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#67C7FE" />
+      <stop offset="1" stop-color="#658EFF" />
+    </linearGradient>
+    <linearGradient id="wst-track" x1="9.4" y1="15" x2="20.6" y2="15" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#41E1AC" />
+      <stop offset="1" stop-color="#658EFF" />
+    </linearGradient>
+  </defs>
+</svg>

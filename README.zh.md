@@ -32,7 +32,8 @@
 
 ## 版本要求
 
-**需要 DSH 0.1.7 或更新。** 0.1.7 换掉了插件暴露设置的方式，本插件也随之改了。
+**需要 DSH 0.2.1 或更新。** 下面的设置模型从 0.1.7 起就是这样，0.2.1 未变；而开关的
+样式是**针对 0.2.1 重新抄的** —— 0.2.1 改了这个控件的样式（见「与宿主开关保持一致」）。
 有三件事决定开关能不能用：
 
 1. **插件的设置页就是它的 `Config` schema。** 插件导出 `Config = z.object({...})`，
@@ -64,6 +65,7 @@ bundle 照样返回 HTTP 200，而开关是死的：
 
 ```bash
 node test/dependency-floor.mjs   # schemastery 的下限版本确实有 .volatile()
+node test/locale-resources.mjs   # 可本地化的标题/说明能被平台读到
 node test/service-contract.mjs   # 声明的服务确实都被注册
 node test/wiring.test.mjs        # 命名空间、volatile 字段、两个效果
 node test/style-parity.mjs       # 开关样式与自带的那个一致
@@ -92,8 +94,40 @@ node test/style-parity.mjs       # 开关样式与自带的那个一致
 `test/serve-verify.ps1` 是 Windows 风格的本地验证脚本，需要 PowerShell 7
 （它在 macOS 和 Linux 上也能跑）。**测试不进包**，所以这些都不影响安装出来的插件。
 
-## 安装
+## 显示信息（标题与说明的本地化）
 
+插件管理与设置页会**在不激活插件的前提下**读取插件的标题和说明：从
+`<id>/locale/*.json` 里取 `meta.title` 与 `meta.description`，并按当前语言选文件。
+本插件提供两份：
+
+```json
+{ "meta": { "title": "网页搜索开关", "description": "在官方「网页搜索」卡片上添加一个开关…" } }
+```
+
+这个约定很严格，`test/locale-resources.mjs` 逐条检查：`locale/en.json` 是**基准**，
+缺了它平台**一份语言文件都不会读**；同目录下每个 `*.json` 都算一种语言，文件名必须
+是语言 id；`meta.title`/`meta.description` **只要出现就必须是非空字符串**（空串会
+抛错而不是回退）；文件是通过包的 `exports` 映射解析的，所以必须导出
+`./locale/*.json`；`files` 里也要列上，否则打包发布出去就没有它们。切换 DSH 的语言，
+标题和说明都会跟着变。
+
+没有图标：`plugin_manager`／设置页会退回到面板的通用图形。这是**有意暂缺**而非疏漏
+—— 你已安装的其它插件同样都没有图标，单给这一个加反而突兀。需要的话扩展点是
+`./icon`（SVG/PNG/JPEG/WebP，≤256 KiB）。
+
+## 与宿主开关保持一致
+
+这个开关是手写的 DOM 控件，因为插件页没有提供往已有卡片**内部**放控件的插槽。代价
+是必须跟着宿主的开关走，而它已经**过时两次**：一次是漏了 `corner-shape: round`，
+另一次是 0.2.1 —— 轨道圆角改成 `999px`、焦点环改用 `--dsw-focus-ring-*` 令牌，并且
+新增了一条本插件**完全缺失的「关闭态滑块颜色」**。
+
+`test/style-parity.mjs` 是守卫，而且它**不写死路径**：0.1.7 之前参考是
+`@deepseek-ai/dsh-client-ui-primitives/lib/Switch.module.css`，到 0.2.1 这个包已经
+不存在、规则被编译进前端 CSS 并且类名带哈希。所以它会扫描所有内置样式表找到开关
+规则，把哈希选择器改写成本插件的前缀类名，然后要求每一条声明都**逐字存在**。
+
+## 安装
 ```bash
 dsh plugin --profile web add github:mathangler/dsh-websearch-toggle
 ```
