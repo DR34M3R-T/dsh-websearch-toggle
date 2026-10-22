@@ -64,6 +64,7 @@
 bundle 照样返回 HTTP 200，而开关是死的：
 
 ```bash
+node test/verify-installed.mjs   # 已安装的那份能导入、且标题/说明完成了本地化
 node test/dependency-floor.mjs   # schemastery 的下限版本确实有 .volatile()
 node test/locale-resources.mjs   # 可本地化的标题/说明能被平台读到
 node test/service-contract.mjs   # 声明的服务确实都被注册
@@ -111,9 +112,29 @@ node test/style-parity.mjs       # 开关样式与自带的那个一致
 `./locale/*.json`；`files` 里也要列上，否则打包发布出去就没有它们。切换 DSH 的语言，
 标题和说明都会跟着变。
 
-没有图标：`plugin_manager`／设置页会退回到面板的通用图形。这是**有意暂缺**而非疏漏
-—— 你已安装的其它插件同样都没有图标，单给这一个加反而突兀。需要的话扩展点是
-`./icon`（SVG/PNG/JPEG/WebP，≤256 KiB）。
+## 图标
+
+`icon.svg` 遵循内置插件的约定：`package.json` 顶层 `icon` 字段、36x36 画布、线描粗细，
+以及其它插件图标用的蓝／青渐变配色。图形是一个放大镜，镜片里放着本插件添加的开关，
+滑块在左侧 —— 即「关闭」位置，正是本插件收起该工具后的样子。
+
+平台通过包的 `exports` 映射读取它，内联成 `data:image/svg+xml` URI；支持
+SVG/PNG/JPEG/WebP，上限 256 KiB。文件名本身不能证明字节能渲染，所以
+`test/locale-resources.mjs` 会检查它在包内、在 `files` 里、并且是一份闭合且带 viewBox
+的 SVG；而 `test/verify-installed.mjs` 会解码平台真正送出的那份。
+
+## 验证「已安装的那份」，而不是工作区里的那份
+
+```bash
+node test/verify-installed.mjs [profileDir]
+```
+
+它会调用平台自己的 `readPluginMeta`，并完全按 Loader 的方式导入宿主半边 —— 对象是
+**已安装的那份**。之所以有这个脚本：有两次故障通过了全部开发侧检查，却让真实用户
+失败 —— 一次是 `settingsScope` → `configForms` 改名，一次是 schemastery 的范围下限
+版本没有 `.volatile()`。这两者在 `link:` 安装下都看不见，因为 `link:` 解析到的是平台
+内置的包、而不是声明的依赖，**被测的树根本不是安装会解析到的树**。每次安装后、每次
+升级 DSH 后都跑一次。
 
 ## 与宿主开关保持一致
 

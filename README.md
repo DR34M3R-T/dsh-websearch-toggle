@@ -91,6 +91,7 @@ Three checks guard these, because no other test noticed either rename — the ho
 booted clean and the bundle still served HTTP 200 while the switch was dead:
 
 ```bash
+node test/verify-installed.mjs   # the INSTALLED copy imports and localizes
 node test/dependency-floor.mjs   # the schemastery floor really has .volatile()
 node test/locale-resources.mjs   # the localizable title/description reach the platform
 node test/service-contract.mjs   # every injected service really is registered
@@ -144,10 +145,33 @@ package `exports` map, so `./locale/*.json` must be exported; and `files` must l
 them or a packed install ships without them. Switch DSH's language and both the
 title and the description follow it.
 
-There is no icon: `plugin_manager`/Settings fall back to the panel's generic
-artwork. That is a deliberate omission for now, not an oversight — the user's other
-installed plugins ship no icon either, so an icon here would be the odd one out.
-`./icon` (SVG/PNG/JPEG/WebP, ≤256 KiB) is the extension point if one is wanted.
+## The icon
+
+`icon.svg` follows the shipped plugins' convention: a top-level `icon` in
+`package.json`, a 36x36 canvas, line-art stroke weight, and the blue/teal gradient
+palette the other plugin icons use. It is a magnifier whose lens holds the switch
+this plugin adds, with the knob at the left — the OFF position, which is what the
+plugin looks like once it has withheld the tool.
+
+The platform reads it through the package `exports` map, inlines it as a
+`data:image/svg+xml` URI, and accepts SVG, PNG, JPEG or WebP up to 256 KiB. A
+filename proves nothing about the bytes, so `test/locale-resources.mjs` checks the
+file is inside the package, listed in `files`, and parses as a closed SVG with a
+viewBox — and `test/verify-installed.mjs` decodes what the platform actually served.
+
+## Verify what is INSTALLED, not what is in the working tree
+
+```bash
+node test/verify-installed.mjs [profileDir]
+```
+
+This calls the platform's own `readPluginMeta` and imports the host half exactly as
+the Loader does, against the installed copy. It exists because two failures passed
+every dev-side check while failing for real users: the `settingsScope` ->
+`configForms` rename, and a `schemastery` range whose floor lacked `.volatile()`.
+Both were invisible in a `link:` install, which resolves the platform's bundled
+packages rather than the declared dependency, so the tree under test was not the
+tree an install resolves. Run it after any install and after every DSH upgrade.
 
 ## Matching the shell's switch
 
