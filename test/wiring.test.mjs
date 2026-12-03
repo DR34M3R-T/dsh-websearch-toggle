@@ -28,12 +28,33 @@ const source = readFileSync(join(root, 'lib', 'client.js'), 'utf8');
  * @returns the captured registrations plus the lever a settings commit pulls.
  */
 function boot(options = {}) {
-  const have = new Set(options.services === undefined ? ['systemPrompt', 'tools'] : options.services);
+  const have = new Set(options.services === undefined ? ['systemPrompt', 'tools', 'web'] : options.services);
 
   const listeners = [];
   const guards = [];
   const injected = [];
   const effects = [];
+
+  class FakeWebRuntime {
+    constructor() {
+      this.searchReadyCalls = [];
+    }
+    async searchReady(llmProvider) {
+      this.searchReadyCalls.push(llmProvider);
+      return options.providerReady === undefined ? true : options.providerReady;
+    }
+  }
+  const rawWeb = new FakeWebRuntime();
+  const webProxy = new Proxy(rawWeb, {
+    get(target, prop, receiver) {
+      if (prop === Symbol.for('cordis.original')) return target;
+      return Reflect.get(target, prop, receiver);
+    },
+    set() {
+      // Simulates Cordis traceable proxy writing to a throwaway shadow.
+      return true;
+    },
+  });
 
   /**
    * The 0.1.7 config plane: `apply(ctx, config)` receives the resolved config and
@@ -73,6 +94,12 @@ function boot(options = {}) {
           },
         });
       }
+      if (deps.includes('web')) {
+        callback({
+          web: webProxy,
+          effect: ctx.effect,
+        });
+      }
       return () => {};
     },
   };
@@ -86,6 +113,8 @@ function boot(options = {}) {
     guards,
     injected,
     effects,
+    rawWeb,
+    webProxy,
     /** Commit a new position the way a settings write from the browser does. */
     commit: async (enabled) => {
       stored = { enabled };
@@ -249,4 +278,24 @@ test('every effect this plugin registers is disposable', () => {
   for (const entry of booted.effects) {
     assert.equal(typeof entry.dispose === 'function' || entry.dispose === undefined, true, `effect has no disposer: ${entry.label}`);
   }
+});
+
+test('web.searchReady is gated through the unwrapped WebRuntime and restored on dispose', async () => {
+  const booted = boot({ enabled: true });
+  assert.equal(booted.injected.includes('web'), true);
+
+  assert.equal(await booted.webProxy.searchReady('deepseek-official'), true, 'ON delegates to the underlying searchReady');
+  assert.deepEqual(booted.rawWeb.searchReadyCalls, ['deepseek-official']);
+
+  await booted.commit(false);
+  assert.equal(await booted.webProxy.searchReady('deepseek-official'), false, 'OFF withholds web_search admission');
+  assert.deepEqual(booted.rawWeb.searchReadyCalls, ['deepseek-official'], 'OFF must short-circuit before calling original searchReady');
+
+  await booted.commit(true);
+  assert.equal(await booted.webProxy.searchReady('deepseek-official'), true, 'flipping back ON restores admission immediately');
+
+  await booted.commit(false);
+  for (const entry of booted.effects) entry.dispose?.();
+  assert.equal(Object.prototype.hasOwnProperty.call(booted.rawWeb, 'searchReady'), false, 'dispose restores prototype searchReady');
+  assert.equal(await booted.webProxy.searchReady('deepseek-official'), true, 'after dispose, original searchReady answers again');
 });
