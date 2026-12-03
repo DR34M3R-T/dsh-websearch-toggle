@@ -192,7 +192,7 @@ requires every shipped declaration to be present verbatim.
 ## Install
 
 ```bash
-dsh plugin --profile web add github:mathangler/dsh-websearch-toggle
+dsh plugin --profile web add github:DR34M3R-T/dsh-websearch-toggle
 ```
 
 Then **restart `dsh web`**: a bundle row is composed at boot, so a running
