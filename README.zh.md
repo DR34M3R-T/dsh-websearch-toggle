@@ -150,7 +150,7 @@ node test/verify-installed.mjs [profileDir]
 
 ## 安装
 ```bash
-dsh plugin --profile web add github:mathangler/dsh-websearch-toggle
+dsh plugin --profile web add github:DR34M3R-T/dsh-websearch-toggle
 ```
 
 装完需要**重启 `dsh web`** —— bundle 行是启动时组装的，正在运行的服务在重启
